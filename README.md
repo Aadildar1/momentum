@@ -89,6 +89,43 @@ The APK is `android\app\build\outputs\apk\debug\app-debug.apk`.
 
 If you add Supabase keys to `.env` later, rebuild the APK so the app and widget can sync.
 
+## Making changes later
+
+The code lives in the private GitHub repo **Aadildar1/momentum**. To work on it:
+
+1. Get a copy in a short folder (long Windows paths break the Android build):
+
+   ```powershell
+   git clone https://Aadildar1@github.com/Aadildar1/momentum.git C:\Users\aadil\momentum
+   cd C:\Users\aadil\momentum
+   npm install
+   ```
+
+2. Create `.env` with the two Supabase values (they are not in git):
+
+   ```
+   VITE_SUPABASE_URL=https://hdtglpdnwjkfdbnhyqzv.supabase.co
+   VITE_SUPABASE_ANON_KEY=<publishable key from Supabase → Project Settings → API Keys>
+   ```
+
+3. Run `npm run dev` and open http://localhost:5173. Edits show up instantly.
+4. Save and upload your changes:
+
+   ```powershell
+   git add -A
+   git commit -m "Describe the change"
+   git push
+   ```
+
+5. Update the live website: `npm run build`, then in Netlify open the site → **Deploys** and
+   drag the new `dist` folder onto it.
+6. Update the phone app (only if the change matters on the phone): `npm run build`,
+   `npx cap sync android`, then `cd android` and `.\gradlew.bat assembleDebug` with
+   `JAVA_HOME` set to `C:\Users\aadil\Android\jdk-21`. Install the new APK over the old one;
+   your data is kept.
+
+Or open the folder in Claude Code and describe the change; it can do all of the above.
+
 ## Project layout
 
 | Path | What it is |

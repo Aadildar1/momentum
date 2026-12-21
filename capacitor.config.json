@@ -1,0 +1,9 @@
+{
+  "appId": "app.momentum.tracker",
+  "appName": "Momentum",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#ecebe6" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_momentum", "iconColor": "#5b3fd6" }
+  }
+}

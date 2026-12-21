@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_bg">#FFF4F2EE</color>
+    <color name="w_card">#FFFFFFFF</color>
+    <color name="w_text">#FF111111</color>
+    <color name="w_text2">#FF7A7770</color>
+    <color name="w_red">#FFE5322D</color>
+    <color name="w_btn">#FF111111</color>
+    <color name="w_btn_icon">#FFFFFFFF</color>
+</resources>

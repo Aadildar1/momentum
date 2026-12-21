@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Momentum – Today</string>
+    <string name="widget_description">Today\'s habits, tasks and events. Tap to tick them off.</string>
+    <string name="widget_add">New task</string>
+    <string name="widget_toggle">Mark done or not done</string>
+</resources>

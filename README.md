@@ -120,6 +120,8 @@ The code lives in the private GitHub repo **Aadildar1/momentum**. To work on it:
 5. The live website updates **automatically**: Netlify is linked to this repo and rebuilds
    https://resonant-shortbread-90ebd8.netlify.app about a minute after every push to `main`.
    (The Supabase values for that build are in Netlify → Manage → Keys and secrets.)
+   Commits must be authored as **Aadildar1**: Netlify's free plan only builds private repos
+   for the account that linked them. This repo is set up that way (`git config user.name`).
 6. Update the phone app (only if the change matters on the phone): `npm run build`,
    `npx cap sync android`, then `cd android` and `.\gradlew.bat assembleDebug` with
    `JAVA_HOME` set to `C:\Users\aadil\Android\jdk-21`. Install the new APK over the old one;

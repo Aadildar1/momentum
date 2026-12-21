@@ -47,8 +47,8 @@ The simplest free option is **Netlify Drop**:
 6. Open the address in Chrome/Edge and click the install icon in the address bar to get
    Momentum as an app on the laptop.
 
-To publish changes later: run `npm run build` again, then in Netlify open the site →
-**Deploys** and drag the new `dist` folder onto it.
+The site is now linked to the GitHub repo, so every push to `main` redeploys it automatically
+(build settings are in `netlify.toml`).
 
 ## Android app and home-screen widget
 
@@ -117,8 +117,9 @@ The code lives in the private GitHub repo **Aadildar1/momentum**. To work on it:
    git push
    ```
 
-5. Update the live website: `npm run build`, then in Netlify open the site → **Deploys** and
-   drag the new `dist` folder onto it.
+5. The live website updates **automatically**: Netlify is linked to this repo and rebuilds
+   https://resonant-shortbread-90ebd8.netlify.app about a minute after every push to `main`.
+   (The Supabase values for that build are in Netlify → Manage → Keys and secrets.)
 6. Update the phone app (only if the change matters on the phone): `npm run build`,
    `npx cap sync android`, then `cd android` and `.\gradlew.bat assembleDebug` with
    `JAVA_HOME` set to `C:\Users\aadil\Android\jdk-21`. Install the new APK over the old one;

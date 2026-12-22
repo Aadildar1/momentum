@@ -407,3 +407,75 @@ textarea { resize: vertical; }
   .main { padding-left: 10px; padding-right: 10px; }
   .panel { padding: 14px 12px; }
 }
+
+/* ============ Ribbon line chart (folded paper) ============ */
+.ribbon { position: relative; width: 100%; outline: none; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.ribbon:focus-visible { box-shadow: 0 0 0 2px var(--text); border-radius: 10px; }
+.ribbon-svg { display: block; overflow: visible; }
+.ribbon-base { stroke: var(--border-strong); stroke-width: 1; }
+.ribbon-line { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ribbon-facet { fill: var(--text); }
+.ribbon-shadow { fill: var(--text); opacity: 0.14; }
+.ribbon-avg line { stroke: var(--text-3); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.ribbon-avg text { fill: var(--text-2); font-size: 11px; font-weight: 650; }
+.ribbon-label { animation: labelIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-box: fill-box; }
+.ribbon-label circle { fill: var(--text); stroke: var(--card); stroke-width: 2; }
+.ribbon-num { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; fill: var(--text); }
+.ribbon-unit { font-size: 12px; font-weight: 650; fill: var(--text-2); }
+.ribbon-tick { font-size: 11px; font-weight: 700; fill: var(--text-2); }
+.ribbon-tick.on { fill: var(--text); }
+.ribbon-hover line { stroke: var(--text); stroke-width: 1; opacity: 0.3; }
+.ribbon-hover circle { fill: var(--red); stroke: var(--card); stroke-width: 2.5; }
+.ribbon-tip {
+  position: absolute; transform: translateX(-50%); pointer-events: none; white-space: nowrap; z-index: 2;
+  background: var(--text); color: var(--bg); padding: 8px 12px; border-radius: 12px; box-shadow: var(--shadow-pop);
+  animation: tipIn 0.15s ease-out;
+}
+.ribbon-tip-date { font-size: 0.72rem; opacity: 0.7; font-weight: 600; }
+.ribbon-tip-val { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.ribbon-tip-detail { font-size: 0.72rem; opacity: 0.8; }
+@keyframes labelIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tipIn { from { opacity: 0; transform: translateX(-50%) translateY(4px); } }
+
+/* ============ Entrance motion: cards slide in one by one ============ */
+@keyframes slideIn {
+  0% { opacity: 0; transform: translateX(-60px) scale(0.96); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes dropIn { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+/* --d is each item's start time, set in the component so items follow each other. */
+.ecard, .side-row, .habit-table tbody tr {
+  animation: slideIn 0.7s cubic-bezier(0.18, 1.22, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.dayblock-date, .ghost-card, .all-done, .round-add { animation: dropIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both; animation-delay: var(--d, 0ms); }
+.view > *, .cal-main-head, .cal-side-head, .mini, .tile { animation: riseIn 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.view > :nth-child(2), .tiles > .tile:nth-child(2) { animation-delay: 50ms; }
+.view > :nth-child(3), .tiles > .tile:nth-child(3) { animation-delay: 100ms; }
+.view > :nth-child(4), .tiles > .tile:nth-child(4) { animation-delay: 150ms; }
+.tiles > .tile:nth-child(5) { animation-delay: 200ms; }
+.agenda, .view > .agenda { animation: none; }
+.ecard { transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
+.ecard:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(20, 18, 12, 0.06); }
+/* Calendar days wait off-screen until scrolled into view, then animate. */
+.dayblock.waiting .dayblock-date, .dayblock.waiting .ecard, .dayblock.waiting .ghost-card,
+.dayblock.waiting .round-add, .dayblock.waiting .now-line { animation: none; opacity: 0; }
+/* ============ Google Calendar events ============ */
+:root { --gcal: #0b8a7a; }
+:root[data-theme='dark'] { --gcal: #4fc3b0; }
+.g-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gcal); display: inline-block; }
+.side-dot.gcal, .mini-dots i.gcal { background: var(--gcal); }
+.ecard.gcal { cursor: default; }
+.ecard.gcal.done { opacity: 0.55; }
+.ecard.gcal.done .ecard-title { text-decoration: none; }
+.gcal-form { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.gcal-form input { flex: 1; min-width: 220px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.gcal-steps { margin: 8px 0 4px; padding-left: 20px; font-size: 0.88rem; line-height: 1.6; color: var(--text-2); }
+.gcal-steps b { color: var(--text); }
+.gcal-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.88rem; margin-top: 6px; }
+.gcal-err { color: var(--danger); font-size: 0.86rem; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}

@@ -50,6 +50,17 @@ The simplest free option is **Netlify Drop**:
 The site is now linked to the GitHub repo, so every push to `main` redeploys it automatically
 (build settings are in `netlify.toml`).
 
+## Google Calendar (read-only)
+
+Settings → **Google Calendar**: paste your calendar's **Secret address in iCal format**
+(Google Calendar → Settings → your calendar → Integrate calendar). Events then show on
+Today and Calendar, refreshed every 15 minutes. They are read-only and don't count towards
+your score. The link is saved in your Supabase account (user metadata), so you paste it once.
+
+Browsers can't read calendar.google.com directly, so `netlify/functions/ical.mjs` fetches the
+feed server-side (Google links only; the link is sent in the request body and not stored).
+`npm run dev` serves the same function locally.
+
 ## Android app and home-screen widget
 
 The `android/` folder wraps this same app as a real Android app (with Capacitor) and adds a

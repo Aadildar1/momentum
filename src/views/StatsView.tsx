@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts';
+import { RibbonChart, type RibbonPoint } from '../components/RibbonChart';
 import { addDays, addKey, dayMonth, fromKey, rangeKeys, shortDay, startOfWeek, toKey, todayKey, WEEKDAY_LABELS } from '../lib/date';
 import { bestStreak, currentStreak, dayStats, habitRate, type DayStats } from '../lib/stats';
 import { useStore } from '../lib/store';
@@ -58,7 +59,13 @@ export function StatsView() {
   const longestEver = habits.reduce((m, h) => Math.max(m, bestStreak(h, logs)), 0);
 
   // Daily score series
-  const daily = chartDays.map((d) => ({ label: range === 7 ? shortDay(d.date) : dayMonth(d.date), date: d.date, Score: d.date === today && d.habitsDone + d.tasksDone === 0 ? null : pctNum(d.score) }));
+  const daily: RibbonPoint[] = chartDays.map((d) => ({
+    key: d.date,
+    label: `${shortDay(d.date)}, ${dayMonth(d.date)}${d.date === today ? ' (today)' : ''}`,
+    tick: range === 7 ? shortDay(d.date) : dayMonth(d.date),
+    value: d.date === today && d.habitsDone + d.tasksDone === 0 ? null : pctNum(d.score),
+    detail: `${d.habitsDone + d.tasksDone} of ${d.habitsDue + d.tasksTotal} done · habits ${d.habitsDone}/${d.habitsDue} · tasks ${d.tasksDone}/${d.tasksTotal}`,
+  }));
 
   // Habits vs tasks: per day for a week, per week otherwise
   const split = useMemo(() => {
@@ -174,7 +181,7 @@ export function StatsView() {
             <h3>Daily progress</h3>
             <p className="muted small">Share of habits and tasks completed each day</p>
           </div>
-          <button className="btn ghost sm" onClick={() => setTable(!table)}>{table ? 'Show chart' : 'Show table'}</button>
+          <button className="btn outline sm" onClick={() => setTable(!table)}>{table ? 'Show chart' : 'Show table'}</button>
         </div>
         {table ? (
           <div className="table-wrap">
@@ -188,26 +195,7 @@ export function StatsView() {
             </table>
           </div>
         ) : (
-          <ResponsiveContainer width="100%" height={220}>
-            {range === 7 ? (
-              <BarChart data={daily} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
-                {grid}
-                <XAxis dataKey="label" {...axis} />
-                {yAxis}
-                {tip}
-                <Bar dataKey="Score" name="Completion" fill={c.s1} radius={[4, 4, 0, 0]} maxBarSize={24} label={{ position: 'top', fill: c.text, fontSize: 11, formatter: (v: unknown) => (v == null ? '' : `${v}%`) }} />
-              </BarChart>
-            ) : (
-              <AreaChart data={daily} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
-                {grid}
-                <XAxis dataKey="label" {...axis} interval="preserveStartEnd" minTickGap={24} />
-                {yAxis}
-                <Tooltip content={<ChartTip />} cursor={{ stroke: c.axis, strokeWidth: 1 }} />
-                {avgScore != null && <ReferenceLine y={avgScore} stroke={c.ref} strokeDasharray="6 4" strokeWidth={1.5} label={{ value: `Avg ${avgScore}%`, position: 'insideTopRight', fill: c.text, fontSize: 11 }} />}
-                <Area type="monotone" dataKey="Score" name="Completion" stroke={c.s1} strokeWidth={2} fill={c.s1} fillOpacity={0.1} connectNulls dot={false} activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }} />
-              </AreaChart>
-            )}
-          </ResponsiveContainer>
+          <RibbonChart points={daily} avg={avgScore} />
         )}
       </section>
 

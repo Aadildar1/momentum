@@ -7,6 +7,7 @@ import { cloudBackend, cloudConfigured, cloudInfo, localBackend, readCloudCache,
 import { onNativeEvents, pushWidgetSnapshot, takeWidgetOps } from './lib/native';
 import { todayKey } from './lib/date';
 import { scheduleReminders } from './lib/reminders';
+import { ExternalProvider } from './lib/external';
 import { StoreProvider, useStore } from './lib/store';
 import type { ItemKind } from './lib/types';
 import { AuthView } from './views/AuthView';
@@ -64,7 +65,9 @@ export default function App() {
 
   return (
     <StoreProvider key={userId ?? 'local'} backend={backend} initial={userId ? readCloudCache() : null}>
-      <Shell email={session?.user.email ?? null} />
+      <ExternalProvider userKey={userId ?? 'local'}>
+        <Shell email={session?.user.email ?? null} />
+      </ExternalProvider>
     </StoreProvider>
   );
 }
@@ -184,7 +187,7 @@ function Shell({ email }: { email: string | null }) {
         {loading && !data.habits.length && !data.tasks.length ? (
           <div className="loading">Loading…</div>
         ) : view === 'day' ? (
-          <DayView date={date} setDate={setDate} />
+          <DayView key="day" date={date} setDate={setDate} />
         ) : view === 'month' ? (
           <CalendarView date={date} setDate={setDate} />
         ) : view === 'habits' ? (

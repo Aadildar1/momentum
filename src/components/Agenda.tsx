@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatTime, todayKey } from '../lib/date';
+import { useExternal } from '../lib/external';
 import { newId } from '../lib/id';
 import { currentStreak, habitsDueOn, logKey } from '../lib/stats';
 import { useStore } from '../lib/store';
@@ -11,7 +12,7 @@ import { Check } from './ui';
 
 export type Entry = {
   key: string;
-  kind: 'habit' | 'task' | 'event';
+  kind: 'habit' | 'task' | 'event' | 'gcal';
   title: string;
   time: string | null;
   done: boolean;
@@ -28,9 +29,15 @@ const PRIO_RANK = { high: 0, medium: 1, low: 2 };
 export const sortEntries = (a: Entry, b: Entry) =>
   (a.time ?? '24:00').localeCompare(b.time ?? '24:00') || a.rank - b.rank || a.title.localeCompare(b.title);
 
-/** All habits, tasks and events of a day as one list of entries. */
+const nowHHMM = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+/** All habits, tasks and events of a day as one list of entries (Google events included, read-only). */
 export function useDayEntries(date: string) {
   const { data, logs, toggleHabit, toggleTask } = useStore();
+  const { byDate } = useExternal();
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const today = todayKey();
@@ -68,6 +75,21 @@ export function useDayEntries(date: string) {
         toggle: () => toggleTask(t.id),
         open: () => setEditingTask(t),
       })),
+    ...(byDate.get(date) ?? []).map((g): Entry => ({
+      key: `g${g.id}`,
+      kind: 'gcal',
+      title: g.title,
+      time: g.time,
+      // A Google event counts as "over" once its day (or end time today) has passed.
+      done: date < today || (date === today && !!(g.endTime ?? g.time) && (g.endTime ?? g.time)! <= nowHHMM()),
+      color: 'var(--gcal)',
+      label: 'Google Calendar' + (g.time ? (g.endTime ? ` · until ${formatTime(g.endTime)}` : '') : ' · All day'),
+      note: g.location,
+      rank: -1,
+      locked: true,
+      toggle: () => {},
+      open: () => {},
+    })),
   ];
   const editors = (
     <>
@@ -78,10 +100,10 @@ export function useDayEntries(date: string) {
   return { entries, editors };
 }
 
-export function EntryCard({ e }: { e: Entry }) {
+export function EntryCard({ e, delay = 0 }: { e: Entry; delay?: number }) {
   const [main, suffix] = e.time ? formatTime(e.time).split(/\s(?=[AaPp][Mm])/) : ['', ''];
   return (
-    <li className={`ecard${e.done ? ' done' : ''}${e.time ? '' : ' compact'}`} onClick={e.open}>
+    <li className={`ecard${e.done ? ' done' : ''}${e.time ? '' : ' compact'}${e.kind === 'gcal' ? ' gcal' : ''}`} style={{ '--d': `${delay}ms` } as React.CSSProperties} onClick={e.open}>
       {e.time && (
         <div className="ecard-time">
           {main}
@@ -99,6 +121,9 @@ export function EntryCard({ e }: { e: Entry }) {
   );
 }
 
+/** Start time for the n-th card: after the page header, then one every 0.2 s. */
+export const stagger = (n: number, base = 120, step = 200) => base + Math.min(n, 12) * step;
+
 /** One day: quick add, still-to-do first, completed below. */
 export function Agenda({ date }: { date: string }) {
   const { data, saveTask } = useStore();
@@ -107,8 +132,10 @@ export function Agenda({ date }: { date: string }) {
   const [quick, setQuick] = useState('');
   const today = todayKey();
   const past = date < today;
-  const pending = entries.filter((e) => !e.done).sort(sortEntries);
-  const done = entries.filter((e) => e.done).sort(sortEntries);
+  const google = entries.filter((e) => e.kind === 'gcal').sort(sortEntries);
+  const own = entries.filter((e) => e.kind !== 'gcal');
+  const pending = own.filter((e) => !e.done).sort(sortEntries);
+  const done = own.filter((e) => e.done).sort(sortEntries);
 
   const quickAdd = (ev: React.FormEvent) => {
     ev.preventDefault();
@@ -132,6 +159,15 @@ export function Agenda({ date }: { date: string }) {
         </div>
       ) : (
         <>
+          {google.length > 0 && (
+            <section className="agenda-section">
+              <h3 className="section-title">
+                <span className="g-dot" /> Google Calendar <span className="count">{google.length}</span>
+              </h3>
+              <ul className="ecards">{google.map((e, i) => <EntryCard key={e.key} e={e} delay={stagger(i)} />)}</ul>
+            </section>
+          )}
+          {own.length > 0 && (
           <section className="agenda-section">
             <h3 className={`section-title${past && pending.length ? ' warn' : ''}`}>
               {past ? 'Not completed' : date > today ? 'Planned' : 'To do'} <span className="count">{pending.length}</span>
@@ -139,16 +175,17 @@ export function Agenda({ date }: { date: string }) {
             {pending.length === 0 ? (
               <div className="all-done"><Icon name="check" size={18} /> Everything for this day is complete</div>
             ) : (
-              <ul className="ecards">{pending.map((e) => <EntryCard key={e.key} e={e} />)}</ul>
+              <ul className="ecards">{pending.map((e, i) => <EntryCard key={e.key} e={e} delay={stagger(google.length + i)} />)}</ul>
             )}
           </section>
+          )}
           {done.length > 0 && (
             <section className="agenda-section">
               <button className="section-title toggle" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>
                 Completed <span className="count">{done.length}</span>
                 <Icon name={showDone ? 'up' : 'down'} size={16} />
               </button>
-              {showDone && <ul className="ecards">{done.map((e) => <EntryCard key={e.key} e={e} />)}</ul>}
+              {showDone && <ul className="ecards">{done.map((e, i) => <EntryCard key={e.key} e={e} delay={stagger(google.length + pending.length + i) + 120} />)}</ul>}
             </section>
           )}
         </>

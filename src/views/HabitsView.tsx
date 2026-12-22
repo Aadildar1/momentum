@@ -19,10 +19,10 @@ export function HabitsView() {
   const active = data.habits.filter((h) => !h.archived).sort((a, b) => a.sortOrder - b.sortOrder);
   const archived = data.habits.filter((h) => h.archived);
 
-  const row = (h: Habit) => {
+  const row = (h: Habit, idx: number) => {
     const rate = habitRate(h, logs, addKey(today, -29), addKey(today, -1));
     return (
-      <tr key={h.id} onClick={() => setEditing(h)}>
+      <tr key={h.id} onClick={() => setEditing(h)} style={{ '--d': `${180 + Math.min(idx, 12) * 200}ms` } as React.CSSProperties}>
         <td>
           <div className="habit-name">
             <span className="swatch-dot" style={{ background: h.color }} />

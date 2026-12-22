@@ -1,4 +1,5 @@
 import { addDays, fromKey, startOfWeek, toKey, todayKey } from '../lib/date';
+import { useExternal } from '../lib/external';
 import { useStore } from '../lib/store';
 
 /** Compact month picker with a dot per scheduled item, like a desk calendar. */
@@ -9,6 +10,8 @@ export function MiniMonth({ value, onChange }: { value: string; onChange: (k: st
   const days = Array.from({ length: 42 }, (_, i) => toKey(addDays(startOfWeek(first), i)));
   const today = todayKey();
   const byDay = new Map<string, string[]>();
+  const { byDate: google } = useExternal();
+  for (const [day, evs] of google) byDay.set(day, evs.map(() => 'gcal'));
   for (const t of data.tasks) byDay.set(t.date, [...(byDay.get(t.date) ?? []), t.kind]);
   return (
     <div className="mini">

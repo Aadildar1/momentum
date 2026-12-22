@@ -5,6 +5,71 @@ import { notificationsOn, notificationsSupported, scheduleReminders } from '../l
 import { useStore } from '../lib/store';
 import { applyTheme, getThemePref, type ThemePref } from '../lib/theme';
 import type { AppData } from '../lib/types';
+import { useExternal } from '../lib/external';
+import { looksLikeIcalUrl } from '../lib/gcal';
+
+function GoogleCalendarSection() {
+  const g = useExternal();
+  const [link, setLink] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const ago = (t: number | null) => {
+    if (!t) return 'never';
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+  };
+
+  const connect = async () => {
+    if (!looksLikeIcalUrl(link)) {
+      setMsg('That doesn’t look like a Google Calendar iCal address. It starts with https://calendar.google.com/calendar/ical/ and ends in .ics');
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      await g.setLink(link.trim());
+      setLink('');
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="panel">
+      <h3>Google Calendar</h3>
+      {g.connected ? (
+        <>
+          <p>Your Google Calendar events show on <b>Today</b> and <b>Calendar</b> (read-only). They don’t count towards your daily score.</p>
+          <div className="gcal-status">
+            <span className="g-dot" />
+            <span>{g.syncing ? 'Syncing…' : `${g.count} events · last synced ${ago(g.lastSync)}`}</span>
+            <button className="btn outline sm" disabled={g.syncing} onClick={() => g.syncNow()}>Sync now</button>
+            <button className="btn text sm danger" onClick={() => g.setLink(null)}>Disconnect</button>
+          </div>
+          {g.error && <p className="gcal-err">Last sync failed: {g.error}</p>}
+          <p className="muted small">Google updates this feed on its own schedule, so new events can take from a few minutes to a few hours to appear.</p>
+        </>
+      ) : (
+        <>
+          <p className="muted">Show your Google Calendar events in Momentum. You’ll need your calendar’s private address (do this on a computer):</p>
+          <ol className="gcal-steps">
+            <li>Open <b>calendar.google.com</b> → ⚙ <b>Settings</b>.</li>
+            <li>On the left, under <b>Settings for my calendars</b>, click your calendar.</li>
+            <li>Scroll to <b>Integrate calendar</b> and copy <b>Secret address in iCal format</b>.</li>
+            <li>Paste it below. Keep it private: anyone with it can see your events.</li>
+          </ol>
+          <div className="gcal-form">
+            <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" aria-label="Google Calendar secret iCal address" />
+            <button className="btn filled" disabled={busy || !link.trim()} onClick={connect}>{busy ? 'Connecting…' : 'Connect'}</button>
+          </div>
+          {(msg || g.error) && <p className="gcal-err">{msg || g.error}</p>}
+        </>
+      )}
+    </section>
+  );
+}
 
 type InstallEvent = Event & { prompt: () => Promise<void> };
 let deferredInstall: InstallEvent | null = null;
@@ -106,6 +171,8 @@ export function SettingsView({ email }: { email: string | null }) {
           </>
         )}
       </section>
+
+      <GoogleCalendarSection />
 
       <section className="panel">
         <h3>Appearance</h3>
